@@ -46,7 +46,7 @@ public class UserControllerTest {
         mockMvc.perform(get("/api/v1/users"))
                 .andExpect(status().isOk());
     }
-    //getalluser namgetive
+    //getalluser negative
     @Test
     public void getAllUsersTest2() throws Exception {
         when(userService.findAllUsers()).thenThrow(NullPointerException.class);
@@ -77,15 +77,15 @@ public class UserControllerTest {
     }
 
     //GetUserByName positive
-
     @Test
     public void getUserByNameTest() throws Exception {
         UserTO userTO = new UserTO(1, "name", "email", 8686868685L, "name123", "role", null, null);
         when(userService.findUserByName("name")).thenReturn(Collections.singletonList(userTO));
 
-        mockMvc.perform(get("/api/v1/users").param("userName", "name"))
+        mockMvc.perform(get("/api/v1/users/userName").param("userName", "name"))
                 .andExpect(status().isOk());
     }
+
     //GetUserByName Nagative
     @Test
     public void getUserByNameTest2() throws Exception {
@@ -111,7 +111,6 @@ public class UserControllerTest {
               .content(objectMapper.writeValueAsString(userRequest))).andExpect(status().isCreated());
 
     }
-
     //Save User negative
     @Test
     public void saveUserTest2() throws Exception {

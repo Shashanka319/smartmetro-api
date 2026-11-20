@@ -14,7 +14,7 @@ public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE,generator = "user_id_seq")
     @SequenceGenerator(name = "user_id_seq",sequenceName = "users_seq",allocationSize=1)
-    @Column(name="USER_ID ")
+    @Column(name="USER_ID")
     private Integer userId;
     @Column(name="FULL_NAME")
     private String userName;

@@ -1,16 +1,19 @@
 package com.smartmetro.controller;
 
 import com.smartmetro.exception.UserNotFoundException;
+import com.smartmetro.kafka.producer.MessageProducer;
 import com.smartmetro.model.UserRequest;
 import com.smartmetro.model.UserTO;
 import com.smartmetro.model.UserUpdateRequest;
 import com.smartmetro.service.UserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 
@@ -20,6 +23,9 @@ import java.util.List;
 public class UserController {
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private MessageProducer messageProducer;
     @GetMapping                                 //Read the Data Source
     public ResponseEntity<List<UserTO>> getAllUsers() {
         log.info("Inside the getAllUsers method");
@@ -124,5 +130,52 @@ public class UserController {
 
         return ResponseEntity.status(HttpStatus.OK).body(updatedUserId);
     }
+
+    @GetMapping("/byDates")
+    public ResponseEntity<List<UserTO>> getUsersByDateRange(
+            @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) throws UserNotFoundException {
+
+        List<UserTO> users = null;
+        try{
+            users =userService.findUsersByBetwen(startDate, endDate);
+        } catch (UserNotFoundException e){
+            log.error("User not found");
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);//400 error
+        }
+        catch (Exception e){
+            log.error("Exception Occured Check Once");
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);//500 error
+        }
+        return new ResponseEntity<>(users,HttpStatus.OK);
+    }
+
+    @GetMapping("/message")
+    public ResponseEntity<List<UserTO>> getUserMessages() {
+        log.info("Inside the getUserMessages method");
+        List<UserTO> userTO=null;
+        try{
+            userTO = userService.findAllUsers();
+            if(userTO==null || userTO.isEmpty()){
+                return new ResponseEntity<List<UserTO>>(HttpStatus.NO_CONTENT);
+            }
+            for(UserTO userTo : userTO){
+                messageProducer.sendMessage(userTo);
+            }
+            return new ResponseEntity<List<UserTO>>(HttpStatus.OK);
+        }
+        catch (UserNotFoundException e){
+            log.error("User not found");
+            return new ResponseEntity<List<UserTO>>(HttpStatus.NOT_FOUND);
+        }
+        catch (Exception e){
+            log.error("Exception Occured Check Once");
+            return new ResponseEntity<List<UserTO>>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+
+
+
 
 }

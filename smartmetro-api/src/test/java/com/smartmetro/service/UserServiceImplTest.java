@@ -1,5 +1,4 @@
 package com.smartmetro.service;
-
 import com.smartmetro.entity.User;
 import com.smartmetro.exception.UserNotFoundException;
 import com.smartmetro.model.UserRequest;
@@ -80,7 +79,6 @@ public class UserServiceImplTest {
         assertEquals("testpassword", userTO.getPassword());
         assertEquals("testemail", userTO.getEmail());
         assertEquals("testrole", userTO.getRole());
-
     }
 
     @Test

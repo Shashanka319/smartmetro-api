@@ -25,5 +25,5 @@ public class UserRequest {
 
     private LocalDate date;
 
-    Set<MetroCardTO> metroCards;
+    //Set<MetroCardTO> metroCards;  --->>>> dive....
 }
