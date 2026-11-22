@@ -10,6 +10,7 @@ import com.smartmetro.model.UserUpdateRequest;
 import com.smartmetro.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,7 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private MessageProducer messageProducer;
 
+    @PreAuthorize("hasRole('ADMIN')")
     private UserTO mapToUserTO(User user) {
         UserTO userTO = new UserTO();
         userTO.setUserId(user.getUserId());
@@ -54,7 +56,7 @@ public class UserServiceImpl implements UserService {
 
         return userTO;
     }
-
+    @PreAuthorize("hasRole('ADMIN')")
     @Override
     public List<UserTO> findAllUsers() throws UserNotFoundException {
         log.info("Inside the UserServiceImpl.findAllUsers");
@@ -71,6 +73,7 @@ public class UserServiceImpl implements UserService {
         return userTOS;
     }
 
+    @PreAuthorize("hasRole('USER')")
     @Override
     public UserTO findUserByID(int id) throws UserNotFoundException {
         log.info("Inside the UserServiceImpl.findUserByID");
@@ -82,6 +85,7 @@ public class UserServiceImpl implements UserService {
         return mapToUserTO(users.get());
     }
 
+    @PreAuthorize("hasRole('USER')")
     @Override
     public List<UserTO> findUserByName(String name) throws UserNotFoundException {
         log.info("Inside the UserServiceImpl.findUserByName");
@@ -95,6 +99,7 @@ public class UserServiceImpl implements UserService {
         return userTOS;
     }
 
+    @PreAuthorize("hasRole('USER')")
     @Override
     public String deleteUserById(int id) throws UserNotFoundException {
         log.info("Inside the UserServiceImpl.findUserByID");
@@ -107,6 +112,7 @@ public class UserServiceImpl implements UserService {
         return "User Detailes are Deleted";
     }
 
+    @PreAuthorize("hasRole('USER')")
     @Override
     public String deleteUserByName(String name) throws UserNotFoundException {
         log.info("Inside the UserServiceImpl.deleteUserByName");
@@ -119,6 +125,7 @@ public class UserServiceImpl implements UserService {
         return "User Data are Deleted  ";
     }
 
+    @PreAuthorize("hasRole('USER')")
     @Override
     public int save(UserRequest userRequest) throws UserNotFoundException {
         log.info("Inside the UserServiceImpl.save,user={}", userRequest);
@@ -152,6 +159,7 @@ public class UserServiceImpl implements UserService {
         return savedUser.getUserId();
     }
 
+    @PreAuthorize("hasRole('USER')")
     @Override
     @Transactional
     public int update(int userId, UserUpdateRequest userTO) throws UserNotFoundException {
@@ -186,6 +194,7 @@ public class UserServiceImpl implements UserService {
         return updatedUser.getUserId();
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @Override
     public List<UserTO> findUsersByBetwen(LocalDate startDate, LocalDate endDate) throws UserNotFoundException {
         log.info("Inside the UserServiceImpl.findUsersByBetwen Particular Dates");

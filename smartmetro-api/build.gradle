@@ -49,6 +49,10 @@ dependencies {
 
 	//kafka server
 	implementation 'org.springframework.boot:spring-boot-starter-kafka'
+
+
+	//Security
+	implementation 'org.springframework.boot:spring-boot-starter-security'
 }
 
 tasks.named('test') {

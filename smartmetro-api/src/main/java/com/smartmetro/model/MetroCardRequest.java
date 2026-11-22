@@ -9,7 +9,10 @@ import java.util.Set;
 @Getter
 @Setter
 @ToString
-public class MetroCardRequest {
+public class
+
+
+MetroCardRequest {
     private Long cardId;
 
     private String cardNumber;
