@@ -23,13 +23,13 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class UserServiceImpl implements UserService {
+
     @Autowired
     private UserRepository userRepository;
 
     @Autowired
     private MessageProducer messageProducer;
 
-    @PreAuthorize("hasRole('ADMIN')")
     private UserTO mapToUserTO(User user) {
         UserTO userTO = new UserTO();
         userTO.setUserId(user.getUserId());
@@ -56,6 +56,7 @@ public class UserServiceImpl implements UserService {
 
         return userTO;
     }
+
     @PreAuthorize("hasRole('ADMIN')")
     @Override
     public List<UserTO> findAllUsers() throws UserNotFoundException {
@@ -63,103 +64,96 @@ public class UserServiceImpl implements UserService {
         List<User> users = userRepository.findAll();
 
         if (users == null || users.isEmpty()) {
-            log.error("Users are not found");
+            log.warn("No users found in findAllUsers");
             throw new UserNotFoundException("Users are empty");
         }
 
         List<UserTO> userTOS = users.stream().map(this::mapToUserTO).toList();
-
         log.info("Total Users Found: {}", userTOS.size());
         return userTOS;
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     @Override
     public UserTO findUserByID(int id) throws UserNotFoundException {
-        log.info("Inside the UserServiceImpl.findUserByID");
-        Optional<User> users = userRepository.findById(id);
-        if (users.isEmpty()) {
-            log.error("Users are not Found");
-            throw new UserNotFoundException("Users are Empty");
+        log.info("Inside the UserServiceImpl.findUserByID for id={}", id);
+        Optional<User> userOpt = userRepository.findById(id);
+        if (userOpt.isEmpty()) {
+            log.warn("User not found with id={}", id);
+            throw new UserNotFoundException("User not found with id: " + id);
         }
-        return mapToUserTO(users.get());
+        return mapToUserTO(userOpt.get());
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     @Override
     public List<UserTO> findUserByName(String name) throws UserNotFoundException {
-        log.info("Inside the UserServiceImpl.findUserByName");
+        log.info("Inside the UserServiceImpl.findUserByName for name={}", name);
         List<User> users = userRepository.findByUserName(name);
         if (users == null || users.isEmpty()) {
-            log.error("User are not Found");
-            throw new UserNotFoundException("Users are Empty");
+            log.warn("No users found with userName={}", name);
+            throw new UserNotFoundException("User not found with name: " + name);
         }
         List<UserTO> userTOS = users.stream().map(this::mapToUserTO).toList();
         log.info("Total Users Found: {}", userTOS.size());
         return userTOS;
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Override
     public String deleteUserById(int id) throws UserNotFoundException {
-        log.info("Inside the UserServiceImpl.findUserByID");
-        Optional<User> users = userRepository.findById(id);
-        if (users.isEmpty()) {
-            log.error("Users are not Found");
-            throw new UserNotFoundException("Users are Empty");
+        log.info("Inside the UserServiceImpl.deleteUserById for id={}", id);
+        if (!userRepository.existsById(id)) {
+            log.warn("Cannot delete; user not found with id={}", id);
+            throw new UserNotFoundException("User not found with id: " + id);
         }
         userRepository.deleteById(id);
-        return "User Detailes are Deleted";
+        return "User details are deleted";
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Override
+    @Transactional
     public String deleteUserByName(String name) throws UserNotFoundException {
-        log.info("Inside the UserServiceImpl.deleteUserByName");
-        List<User> user = userRepository.findByUserName(name);
-        if (user.isEmpty() || user == null) {
-            log.error("Users are not Found");
-            throw new UserNotFoundException("Users are Empty");
+        log.info("Inside the UserServiceImpl.deleteUserByName for name={}", name);
+        List<User> users = userRepository.findByUserName(name);
+        if (users == null || users.isEmpty()) {
+            log.warn("Cannot delete; user not found with name={}", name);
+            throw new UserNotFoundException("User not found with name: " + name);
         }
         userRepository.deleteByName(name);
-        return "User Data are Deleted  ";
+        return "User data are deleted";
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     @Override
+    @Transactional
     public int save(UserRequest userRequest) throws UserNotFoundException {
-        log.info("Inside the UserServiceImpl.save,user={}", userRequest);
-        User user1 = new User();
+        log.info("Inside the UserServiceImpl.save, user={}", userRequest);
+        User user = new User();
         if (userRequest.getUserName() != null) {
-            user1.setUserName(userRequest.getUserName());
+            user.setUserName(userRequest.getUserName());
         }
         if (userRequest.getPassword() != null) {
-            user1.setPassword(userRequest.getPassword());
+            user.setPassword(userRequest.getPassword());
         }
         if (userRequest.getEmail() != null) {
-            user1.setEmail(userRequest.getEmail());
+            user.setEmail(userRequest.getEmail());
         }
         if (userRequest.getRole() != null) {
-            user1.setRole(userRequest.getRole());
+            user.setRole(userRequest.getRole());
         }
-        if (userRequest.getDate() != null) {
-            user1.setDate(userRequest.getDate());
-        } else {
-            user1.setDate(LocalDate.now());
-        }
+        user.setDate(userRequest.getDate() != null ? userRequest.getDate() : LocalDate.now());
         if (userRequest.getPhone() != null) {
-            user1.setPhone(userRequest.getPhone());
+            user.setPhone(userRequest.getPhone());
         }
-        User savedUser = userRepository.save(user1);
-        if (savedUser == null) {
-            log.error("Users are not Saved");
-            throw new UserNotFoundException("Users are Empty");
-        }
+
+        User savedUser = userRepository.save(user);
         messageProducer.sendMessage(mapToUserTO(savedUser));
         return savedUser.getUserId();
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     @Override
     @Transactional
     public int update(int userId, UserUpdateRequest userTO) throws UserNotFoundException {
@@ -167,7 +161,7 @@ public class UserServiceImpl implements UserService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> {
-                    log.error("User not found with id: {}", userId);
+                    log.warn("User not found with id: {}", userId);
                     return new UserNotFoundException("User not found with id: " + userId);
                 });
 
@@ -197,15 +191,14 @@ public class UserServiceImpl implements UserService {
     @PreAuthorize("hasRole('ADMIN')")
     @Override
     public List<UserTO> findUsersByBetwen(LocalDate startDate, LocalDate endDate) throws UserNotFoundException {
-        log.info("Inside the UserServiceImpl.findUsersByBetwen Particular Dates");
-        List<User> user = userRepository.findByDateBetween(startDate, endDate);
-        if (user.isEmpty()) {
-            log.error("Users are not Found");
-            throw new UserNotFoundException("Users are Empty");
+        log.info("Inside the UserServiceImpl.findUsersByBetwen for {} to {}", startDate, endDate);
+        List<User> users = userRepository.findByDateBetween(startDate, endDate);
+        if (users == null || users.isEmpty()) {
+            log.warn("No users found between {} and {}", startDate, endDate);
+            throw new UserNotFoundException("Users are empty");
         }
 
-        List<UserTO> userTOS = user.stream().map(this::mapToUserTO).toList();
-
+        List<UserTO> userTOS = users.stream().map(this::mapToUserTO).toList();
         log.info("Total Users Found: {}", userTOS.size());
         return userTOS;
     }
